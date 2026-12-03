@@ -1,0 +1,51 @@
+name: Fetch GoldAPI Spot Rates
+
+on:
+  schedule:
+    # 03:17 and 21:17 UTC. Each run makes at most one GoldAPI request, and none if the CSV is
+    # already up to date, so this is at most 2 requests a day (150/month on the free plan).
+    # Odd minutes and hours away from the PNG workflow's usual run times avoid push collisions.
+    - cron: '17 3,21 * * *'
+  workflow_dispatch: # Manual re-runs are safe: no request is made when the CSV is current
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gold-api-rates
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Update spot rates CSV
+        env:
+          GOLDAPI_KEY: ${{ secrets.GOLDAPI_KEY }}
+        run: python fetch_gold_api.py
+
+      - name: Commit updated CSV
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add gold_api_rates.csv
+          if git diff --staged --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Update spot gold rates"
+          # The PNG workflow also pushes to main; rebase and retry if it got there first.
+          for attempt in 1 2 3; do
+            git pull --rebase origin main && git push && exit 0
+            sleep 5
+          done
+          exit 1
