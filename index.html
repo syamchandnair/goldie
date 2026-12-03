@@ -162,9 +162,9 @@
       csv: [RAW + "gold_api_rates.csv", "gold_api_rates.csv"],
       blurb: "International spot gold in ₹ per gram, from GoldAPI.io; 22ct is 24ct × 22/24.",
       note: "Spot prices exclude import duty, GST and jeweller premiums, so they run below PNG's retail rates. " +
-            "This is a one-off one-year snapshot and is not updated automatically.",
-      periods: [["1m", "1 month"], ["3m", "3 months"], ["6m", "6 months"], ["ytd", "Year to date"], ["all", "1 year"]],
-      defaultPeriod: "all",
+            "Updated daily by a scheduled job; the latest price is from the previous day.",
+      periods: [["1m", "1 month"], ["3m", "3 months"], ["6m", "6 months"], ["ytd", "Year to date"], ["1y", "1 year"], ["all", "All"]],
+      defaultPeriod: "1y",
       hoverFormat: "%d %b %Y",
       asof: function (d) { return "Daily prices, " + fmtShort.format(new Date(d.t[0])) + " – " + fmtShort.format(new Date(d.t[d.t.length - 1])) + "."; }
     }
@@ -260,6 +260,7 @@
       else if (period === "1m") start = monthsBack(1);
       else if (period === "3m") start = monthsBack(3);
       else if (period === "6m") start = monthsBack(6);
+      else if (period === "1y") start = monthsBack(12);
       else if (period === "ytd") start = Date.UTC(d.getUTCFullYear(), 0, 1);
       return [Math.max(start, data.t[0]), end];
     }
